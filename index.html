@@ -1,790 +1,106 @@
-Save this as **`index.html`** and open it in your browser. It needs **no API keys, tokens, login, or installation**. Search, filters, title details, and a browser-saved watchlist are included.
-
-```html
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FRAME — Movies & TV</title>
-
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #080a10;
-      --panel: #111622;
-      --line: #283042;
-      --text: #f4f6fb;
-      --muted: #b9c2d2;
-      --accent: #c4b5fd;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font: 15px system-ui, sans-serif;
-    }
-
-    button, input { font: inherit; }
-
-    button {
-      min-height: 44px;
-      border: 0;
-      cursor: pointer;
-    }
-
-    button:focus-visible, input:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 4px;
-    }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: #080a10f5;
-      border-bottom: 1px solid var(--line);
-      backdrop-filter: blur(16px);
-    }
-
-    .header-inner {
-      max-width: 1500px;
-      margin: auto;
-      padding: 16px 4vw;
-      display: flex;
-      align-items: center;
-      gap: 36px;
-    }
-
-    .logo {
-      padding: 0;
-      color: white;
-      background: transparent;
-      font-size: 25px;
-      font-weight: 900;
-      letter-spacing: 4px;
-    }
-
-    .logo span { color: var(--accent); }
-
-    nav { display: flex; gap: 24px; }
-
-    nav button {
-      position: relative;
-      padding: 0;
-      background: transparent;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-
-    nav button.active { color: white; }
-
-    nav button.active::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 2px;
-      background: var(--accent);
-    }
-
-    #search {
-      width: min(300px, 30vw);
-      min-height: 44px;
-      margin-left: auto;
-      padding: 10px 16px;
-      border: 1px solid var(--line);
-      border-radius: 30px;
-      background: var(--panel);
-      color: white;
-    }
-
-    #search::placeholder { color: var(--muted); }
-
-    main {
-      max-width: 1500px;
-      margin: auto;
-      padding: 28px 4vw 60px;
-    }
-
-    .hero {
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      min-height: 410px;
-      padding: 44px;
-      border-radius: 20px;
-      background:
-        linear-gradient(90deg, #080a10, #080a10b3 65%, transparent),
-        radial-gradient(ellipse at 90% 20%, #8a5c90, transparent 60%),
-        linear-gradient(135deg, #171522, #463047);
-    }
-
-    .hero::after {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      right: -70px;
-      top: -90px;
-      width: 430px;
-      height: 430px;
-      border: 70px solid #ffffff0c;
-      border-radius: 50%;
-    }
-
-    .pill {
-      display: inline-block;
-      padding: 8px 12px;
-      border: 1px solid #ffffff50;
-      border-radius: 30px;
-      color: #e2e8f0;
-      font-size: 12px;
-      letter-spacing: 2px;
-    }
-
-    h1 {
-      margin: 22px 0 18px;
-      font-size: clamp(38px, 5vw, 64px);
-      font-weight: 650;
-      line-height: 1.05;
-      letter-spacing: -2px;
-    }
-
-    .hero p {
-      max-width: 450px;
-      color: #cbd5e1;
-      line-height: 1.8;
-    }
-
-    .action {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-      padding: 12px 22px;
-      border-radius: 30px;
-      background: var(--accent);
-      color: #211239;
-      font-weight: 700;
-    }
-
-    .hero .action { margin-top: 14px; }
-
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: end;
-      justify-content: space-between;
-      gap: 16px;
-      margin: 38px 0 24px;
-    }
-
-    .eyebrow {
-      margin: 0 0 8px;
-      color: var(--accent);
-      font-size: 12px;
-      letter-spacing: 2px;
-    }
-
-    h2 { margin: 0; font-size: 25px; letter-spacing: -.5px; }
-
-    .muted { color: var(--muted); font-size: 14px; }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 20px;
-    }
-
-    .card {
-      min-width: 0;
-      padding: 0;
-      border-radius: 12px;
-      background: transparent;
-      color: white;
-      text-align: left;
-    }
-
-    .poster {
-      position: relative;
-      isolation: isolate;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      aspect-ratio: 2 / 3;
-      overflow: hidden;
-      padding: 18px;
-      border-radius: 12px;
-      background: linear-gradient(145deg, var(--start), var(--end));
-      transition: transform .2s;
-    }
-
-    .card:hover .poster { transform: translateY(-5px); }
-
-    .poster::before {
-      content: "";
-      position: absolute;
-      z-index: -2;
-      right: -60px;
-      top: 30px;
-      width: 210px;
-      height: 210px;
-      border: 32px solid #ffffff25;
-      border-radius: 50%;
-    }
-
-    .poster::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background: linear-gradient(transparent 10%, #000000e6);
-    }
-
-    .rating {
-      align-self: flex-start;
-      padding: 5px 8px;
-      border-radius: 6px;
-      background: #080a10eb;
-      font-size: 12px;
-    }
-
-    .tagline { font-size: 12px; line-height: 1.6; }
-
-    .poster-title {
-      margin: 14px 0;
-      font: 29px/1 Georgia, serif;
-      letter-spacing: -.5px;
-    }
-
-    .poster-year {
-      font-size: 12px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
-
-    .card h3 {
-      overflow: hidden;
-      margin: 12px 0 5px;
-      font-size: 14px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .card p { margin: 0; color: var(--muted); font-size: 14px; }
-
-    .demo-note {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 40px;
-      padding: 18px 20px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .empty {
-      grid-column: 1 / -1;
-      padding: 48px 20px;
-      border: 1px dashed var(--line);
-      border-radius: 12px;
-      color: var(--muted);
-      text-align: center;
-      line-height: 1.8;
-    }
-
-    #notice {
-      min-height: 22px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    footer {
-      padding: 24px 4vw;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.8;
-    }
-
-    dialog {
-      position: fixed;
-      max-width: 760px;
-      width: calc(100% - 32px);
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 24px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--panel);
-      color: white;
-    }
-
-    dialog::backdrop { background: #000c; }
-
-    .dialog-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 20px;
-    }
-
-    #close {
-      min-width: 44px;
-      border-radius: 50%;
-      background: transparent;
-      color: white;
-      font-size: 22px;
-    }
-
-    .details {
-      display: grid;
-      grid-template-columns: 210px minmax(0, 1fr);
-      gap: 28px;
-    }
-
-    .description { color: #cbd5e1; line-height: 1.9; }
-
-    @media (max-width: 1024px) {
-      .header-inner { gap: 24px; }
-      nav { gap: 16px; }
-      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
-
-    @media (max-width: 700px) {
-      .header-inner { flex-wrap: wrap; gap: 12px; }
-      nav { order: 3; width: 100%; justify-content: space-between; }
-      #search { width: 48%; }
-      .hero { min-height: 360px; padding: 28px; }
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-      .poster { padding: 14px; }
-      .poster-title { font-size: 26px; }
-      .details { grid-template-columns: minmax(0, 1fr); }
-      .details > .poster { width: 190px; margin: auto; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .poster { transition: none; }
-      .card:hover .poster { transform: none; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080a10">
+<title>FRAME — Movies & TV</title>
+<style>
+:root{color-scheme:dark;--bg:#080a10;--panel:#111622;--line:#283042;--text:#f4f6fb;--muted:#aeb8ca;--accent:#c4b5fd;--purple:#8b5cf6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header{position:sticky;top:0;z-index:5;background:#080a10f2;border-bottom:1px solid var(--line);backdrop-filter:blur(16px)}.bar{max-width:1500px;margin:auto;padding:14px 4vw;display:flex;align-items:center;gap:28px}.logo{border:0;background:none;color:white;font-size:25px;font-weight:950;letter-spacing:4px}.logo span{color:var(--accent)}nav{display:flex;gap:18px;flex-wrap:wrap}nav button,.quiet{background:none;border:0;color:var(--muted);padding:9px 0}nav button.active,nav button:hover{color:white;border-bottom:2px solid var(--accent)}#search{margin-left:auto;width:min(300px,28vw);padding:11px 15px;border-radius:30px;background:var(--panel);border:1px solid var(--line);color:white}
+main{max-width:1500px;margin:auto;padding:28px 4vw 60px}.hero{min-height:320px;padding:42px;border-radius:20px;display:flex;align-items:center;background:linear-gradient(90deg,#080a10,#080a10b8 65%,transparent),radial-gradient(ellipse at 90% 20%,#8a5c90,transparent 60%),linear-gradient(135deg,#171522,#463047)}.hero h1{font-size:clamp(38px,5vw,64px);line-height:1.05;margin:18px 0}.hero p{max-width:480px;color:#cbd5e1;line-height:1.8}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:2px}.pill{display:inline-block;border:1px solid #ffffff55;border-radius:30px;padding:7px 12px;font-size:12px;letter-spacing:2px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:34px 0 20px}h2{margin:0;font-size:25px}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}.card{min-width:0;padding:0;text-align:left;background:none;border:0;color:white}.poster{position:relative;overflow:hidden;aspect-ratio:2/3;border-radius:12px;background:#202638 center/cover;display:flex;align-items:end;padding:14px;transition:transform .2s}.poster:after{content:"";position:absolute;inset:25% 0 0;background:linear-gradient(transparent,#000e)}.poster .postertext{position:relative;z-index:1;font:26px/1.1 Georgia,serif;text-shadow:0 2px 5px #000}.card:hover .poster{transform:translateY(-4px)}.card h3{font-size:14px;margin:10px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card p{font-size:13px;color:var(--muted);margin:0}.action,.primary{border:0;border-radius:28px;padding:12px 19px;background:var(--accent);color:#211239;font-weight:750}.secondary{border:1px solid var(--line);border-radius:25px;padding:10px 16px;background:#171d2b;color:white}.toolbar{display:flex;gap:10px;flex-wrap:wrap}.toolbar select,.field{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:white}.empty{grid-column:1/-1;padding:45px 20px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted);line-height:1.8}.notice{min-height:24px;color:var(--muted);font-size:13px;margin:16px 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;margin:22px 0}.panel h3{margin:0 0 12px}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.formgrid label{display:grid;gap:6px;color:var(--muted);font-size:13px}.formgrid input{width:100%;background:#090d16;border:1px solid var(--line);border-radius:9px;padding:11px;color:white}.wide{grid-column:1/-1}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.hidden{display:none!important}dialog{width:min(850px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:white;padding:22px}dialog::backdrop{background:#000d}.detailgrid{display:grid;grid-template-columns:220px 1fr;gap:25px}.detailgrid img{width:100%;border-radius:12px}.detailgrid p{line-height:1.8;color:#cbd5e1}.close{float:right;background:none;border:0;color:white;font-size:25px}.player{width:100%;background:#000;border-radius:12px;max-height:70vh}.episode{display:flex;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid var(--line)}footer{border-top:1px solid var(--line);padding:25px 4vw;color:var(--muted);font-size:13px;line-height:1.8}a{color:var(--accent)}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:760px){.bar{flex-wrap:wrap;gap:10px}nav{order:3;width:100%;justify-content:space-between;gap:8px}#search{width:52%}.hero{padding:25px;min-height:280px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.formgrid,.detailgrid{grid-template-columns:1fr}.detailgrid img{width:170px}.wide{grid-column:auto}}
+</style>
 </head>
-
 <body>
-  <header>
-    <div class="header-inner">
-      <button class="logo" id="home" aria-label="FRAME home">
-        FRA<span>ME</span>
-      </button>
-
-      <nav aria-label="Main navigation">
-        <button data-page="Home" class="active" aria-current="page">Home</button>
-        <button data-page="Movies">Movies</button>
-        <button data-page="TV Shows">TV Shows</button>
-        <button data-page="My List">My List</button>
-      </nav>
-
-      <input
-        id="search"
-        type="search"
-        placeholder="Search movies & shows…"
-        aria-label="Search titles, genres, or years"
-      >
-    </div>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div>
-        <span class="pill">YOUR ENTERTAINMENT HUB</span>
-        <h1>Find your next<br>favorite story.</h1>
-        <p>
-          A little discovery. A great escape. Explore movies and television,
-          and keep your next watch in one place.
-        </p>
-        <button class="action" id="explore">Explore titles →</button>
-      </div>
-    </section>
-
-    <section aria-labelledby="heading">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">THE DEMO COLLECTION</p>
-          <h2 id="heading">Discover something great</h2>
-        </div>
-        <span id="count" class="muted"></span>
-      </div>
-
-      <div id="results" class="grid"></div>
-    </section>
-
-    <div class="demo-note">
-      <span>● Demo mode · Built-in catalog. No API keys or access tokens.</span>
-      <span>Your list stays in this browser</span>
-    </div>
-
-    <p id="notice" role="status"></p>
-  </main>
-
-  <footer>
-    FRAME · A space for good stories.<br>
-    Independent demo with static sample metadata and typographic artwork.
-    No streaming or live catalog connection.
-  </footer>
-
-  <dialog id="dialog" aria-labelledby="detail-title">
-    <div class="dialog-head">
-      <span class="muted">Title details</span>
-      <button id="close" aria-label="Close title details" autofocus>×</button>
-    </div>
-    <div id="detail"></div>
-  </dialog>
-
-  <script>
-    const catalog = [
-      {
-        id: 1,
-        title: "Interstellar",
-        year: 2014,
-        type: "Movie",
-        rating: "8.7",
-        genre: "Science fiction",
-        duration: "2h 49m",
-        start: "#1e293b",
-        end: "#e8d6b0",
-        tagline: "Mankind was born on Earth. It was never meant to die here.",
-        description:
-          "A former pilot joins a team of explorers on a journey beyond this galaxy to discover whether mankind has a future among the stars."
-      },
-      {
-        id: 2,
-        title: "Dune: Part Two",
-        year: 2024,
-        type: "Movie",
-        rating: "8.5",
-        genre: "Adventure",
-        duration: "2h 46m",
-        start: "#431407",
-        end: "#fbbf24",
-        tagline: "Long live the fighters.",
-        description:
-          "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family."
-      },
-      {
-        id: 3,
-        title: "Severance",
-        year: 2022,
-        type: "TV Show",
-        rating: "8.7",
-        genre: "Mystery",
-        duration: "2 seasons",
-        start: "#083344",
-        end: "#5eead4",
-        tagline: "We’re all different people at work.",
-        description:
-          "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives."
-      },
-      {
-        id: 4,
-        title: "The Grand Budapest Hotel",
-        year: 2014,
-        type: "Movie",
-        rating: "8.1",
-        genre: "Comedy",
-        duration: "1h 39m",
-        start: "#4c0519",
-        end: "#f9a8d4",
-        tagline: "A perfectly wonderful adventure.",
-        description:
-          "A legendary concierge and his young lobby boy become trusted friends amid the theft of a priceless painting and a battle over a family fortune."
-      },
-      {
-        id: 5,
-        title: "The Bear",
-        year: 2022,
-        type: "TV Show",
-        rating: "8.6",
-        genre: "Drama",
-        duration: "4 seasons",
-        start: "#172554",
-        end: "#7dd3fc",
-        tagline: "Every second counts.",
-        description:
-          "A young chef from the fine dining world returns to Chicago to run his family’s sandwich shop, finding a new kind of family in its kitchen."
-      },
-      {
-        id: 6,
-        title: "Past Lives",
-        year: 2023,
-        type: "Movie",
-        rating: "7.9",
-        genre: "Romance",
-        duration: "1h 46m",
-        start: "#022c22",
-        end: "#d9f99d",
-        tagline: "Some connections never fade.",
-        description:
-          "Two deeply connected childhood friends reunite in New York after decades apart and contemplate destiny, love, and the choices that make a life."
-      }
-    ];
-
-    const $ = selector => document.querySelector(selector);
-    const storageKey = "frame_demo_watchlist";
-
-    let page = "Home";
-    let selected = null;
-    let previousFocus = null;
-    let saved = [];
-
-    try {
-      const stored = JSON.parse(localStorage.getItem(storageKey) || "[]");
-      saved = Array.isArray(stored)
-        ? stored.filter(id => typeof id === "number")
-        : [];
-    } catch {
-      saved = [];
-    }
-
-    function escapeHTML(value) {
-      return String(value).replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      })[character]);
-    }
-
-    function poster(item) {
-      return `
-        <div
-          class="poster"
-          style="--start:${item.start};--end:${item.end}"
-        >
-          <span class="rating">★ ${item.rating}</span>
-          <div>
-            <div class="tagline">${escapeHTML(item.tagline)}</div>
-            <div class="poster-title">${escapeHTML(item.title)}</div>
-            <div class="poster-year">${item.year} · ${item.type}</div>
-          </div>
-        </div>
-      `;
-    }
-
-    function render() {
-      const query = $("#search").value.trim().toLowerCase();
-
-      const visible = catalog.filter(item => {
-        const matchesPage =
-          page === "Home" ||
-          (page === "Movies" && item.type === "Movie") ||
-          (page === "TV Shows" && item.type === "TV Show") ||
-          (page === "My List" && saved.includes(item.id));
-
-        const searchable =
-          `${item.title} ${item.genre} ${item.year}`.toLowerCase();
-
-        return matchesPage && searchable.includes(query);
-      });
-
-      const headings = {
-        Home: "Discover something great",
-        Movies: "Movies",
-        "TV Shows": "TV Shows",
-        "My List": "Your watchlist"
-      };
-
-      $("#heading").textContent = query
-        ? "Search results"
-        : headings[page];
-
-      $("#count").textContent =
-        `${visible.length} ${visible.length === 1 ? "title" : "titles"}` +
-        " · No account needed";
-
-      $("#results").innerHTML = visible.length
-        ? visible.map(item => `
-            <button
-              class="card"
-              data-id="${item.id}"
-              aria-label="View ${escapeHTML(item.title)} details"
-            >
-              ${poster(item)}
-              <h3>${escapeHTML(item.title)}</h3>
-              <p>${item.year} · ${item.type}</p>
-            </button>
-          `).join("")
-        : `
-          <div class="empty">
-            ${query
-              ? "No matching titles. Try another title, genre, or year."
-              : "Your list is waiting. Open a title and select “Add to My List”."}
-          </div>
-        `;
-
-      document.querySelectorAll("[data-page]").forEach(button => {
-        const active = button.dataset.page === page;
-        button.classList.toggle("active", active);
-
-        if (active) {
-          button.setAttribute("aria-current", "page");
-        } else {
-          button.removeAttribute("aria-current");
-        }
-
-        if (button.dataset.page === "My List") {
-          const count = catalog.filter(item => saved.includes(item.id)).length;
-          button.textContent = count ? `My List (${count})` : "My List";
-        }
-      });
-    }
-
-    function renderDetails() {
-      if (!selected) return;
-
-      const item = selected;
-      const isSaved = saved.includes(item.id);
-
-      $("#detail").innerHTML = `
-        <div class="details">
-          ${poster(item)}
-
-          <div>
-            <p class="eyebrow">${item.type} · ${item.genre}</p>
-            <h2 id="detail-title">${escapeHTML(item.title)}</h2>
-
-            <p class="muted">
-              ${item.year} · ★ ${item.rating} · ${item.duration}
-            </p>
-
-            <p class="description">
-              ${escapeHTML(item.description)}
-            </p>
-
-            <button
-              class="action"
-              id="save"
-              aria-pressed="${isSaved}"
-            >
-              ${isSaved ? "✓ Remove from My List" : "+ Add to My List"}
-            </button>
-
-            <p class="muted">
-              Built-in demo information. This site does not host
-              or stream movies.
-            </p>
-          </div>
-        </div>
-      `;
-
-      $("#save").addEventListener("click", toggleSaved);
-    }
-
-    function openDetails(id) {
-      selected = catalog.find(item => item.id === id);
-      if (!selected) return;
-
-      previousFocus = document.activeElement;
-      renderDetails();
-      $("#dialog").showModal();
-      $("#close").focus();
-    }
-
-    function toggleSaved() {
-      if (!selected) return;
-
-      const id = selected.id;
-      const wasSaved = saved.includes(id);
-
-      saved = wasSaved
-        ? saved.filter(value => value !== id)
-        : [...saved, id];
-
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(saved));
-
-        $("#notice").textContent = wasSaved
-          ? "Removed from your list."
-          : "Added to your browser-saved list.";
-      } catch {
-        $("#notice").textContent =
-          "Browser storage is unavailable. Your list is kept for this session only.";
-      }
-
-      const button = $("#save");
-      const isSaved = saved.includes(id);
-
-      button.textContent = isSaved
-        ? "✓ Remove from My List"
-        : "+ Add to My List";
-
-      button.setAttribute("aria-pressed", String(isSaved));
-      render();
-    }
-
-    function navigate(nextPage) {
-      page = nextPage;
-      $("#search").value = "";
-      render();
-    }
-
-    document.querySelectorAll("[data-page]").forEach(button => {
-      button.addEventListener("click", () => {
-        navigate(button.dataset.page);
-      });
-    });
-
-    $("#home").addEventListener("click", () => navigate("Home"));
-
-    $("#explore").addEventListener("click", () => {
-      $("#search").focus();
-    });
-
-    $("#search").addEventListener("input", render);
-
-    $("#results").addEventListener("click", event => {
-      const card = event.target.closest("[data-id]");
-      if (card) openDetails(Number(card.dataset.id));
-    });
-
-    $("#close").addEventListener("click", () => {
-      $("#dialog").close();
-    });
-
-    $("#dialog").addEventListener("close", () => {
-      selected = null;
-
-      if (previousFocus && previousFocus.isConnected) {
-        previousFocus.focus();
-      } else {
-        document.querySelector(`[data-page="${page}"]`).focus();
-      }
-    });
-
-    $("#dialog").addEventListener("click", event => {
-      if (event.target !== $("#dialog")) return;
-
-      const bounds = $("#dialog").getBoundingClientRect();
-      const outside =
-        event.clientX < bounds.left ||
-        event.clientX > bounds.right ||
-        event.clientY < bounds.top ||
-        event.clientY > bounds.bottom;
-
-      if (outside) $("#dialog").close();
-    });
-
-    render();
-  </script>
+<header><div class="bar">
+<button class="logo" id="home">FRA<span>ME</span></button>
+<nav aria-label="Main navigation">
+<button data-page="Home" class="active">Home</button><button data-page="Movies">Movies</button><button data-page="TV Shows">TV Shows</button><button data-page="My List">My List</button><button data-page="My Library">My Library</button>
+</nav>
+<input id="search" type="search" placeholder="Search movies & shows…" aria-label="Search">
+<button class="secondary" id="settingsBtn">Settings</button>
+</div></header>
+<main>
+<section class="hero"><div><span class="pill">YOUR ENTERTAINMENT HUB</span><h1>Find your next<br>favorite story.</h1><p>Discover movies and television, keep a watchlist, and play media from your own Jellyfin library.</p><button class="action" id="explore">Explore titles →</button></div></section>
+<section id="catalogSection">
+<div class="section-head"><div><p class="eyebrow" id="eyebrow">DISCOVER</p><h2 id="heading">Trending this week</h2></div><div class="toolbar"><select id="sort"><option value="popularity.desc">Popular</option><option value="vote_average.desc">Top rated</option><option value="primary_release_date.desc">Newest</option></select><select id="genre"><option value="">All genres</option></select><span class="muted" id="count"></span></div></div>
+<div class="grid" id="results"><div class="empty">Add your TMDB read access token in Settings to load the live catalog.</div></div>
+<div class="row" style="justify-content:center;margin-top:22px"><button class="secondary" id="more">Load more</button></div>
+</section>
+<section id="librarySection" class="hidden">
+<div class="section-head"><div><p class="eyebrow">YOUR OWN MEDIA SERVER</p><h2>My Library</h2></div><button class="secondary" id="refreshLibrary">Refresh library</button></div>
+<div class="panel" id="libraryStatus">Connect your Jellyfin server in Settings to browse and play your own media.</div>
+<div class="grid" id="libraryResults"></div>
+</section>
+<section id="settingsSection" class="panel hidden">
+<div class="row" style="justify-content:space-between"><h2>FRAME Settings</h2><button class="quiet" id="hideSettings">Close ×</button></div>
+<p class="muted">Credentials are stored only in this browser's local storage. Do not use this setup on a shared or public computer.</p>
+<h3>Live movie & TV catalog — TMDB</h3>
+<div class="formgrid">
+<label class="wide">TMDB API Read Access Token <input id="tmdbToken" type="password" autocomplete="off" placeholder="Paste your TMDB API Read Access Token"></label>
+</div>
+<p class="muted">Get a free developer credential at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB API settings</a>. Use the API Read Access Token (Bearer token). For non-commercial use, follow TMDB's attribution terms.</p>
+<h3 style="margin-top:25px">Personal media library — Jellyfin</h3>
+<div class="formgrid">
+<label class="wide">Jellyfin server URL <input id="jfUrl" placeholder="https://your-server.example.com"></label>
+<label>Username <input id="jfUser" autocomplete="username"></label>
+<label>Password <input id="jfPass" type="password" autocomplete="current-password"></label>
+</div>
+<div class="row" style="margin-top:14px"><button class="primary" id="saveSettings">Save settings</button><button class="secondary" id="connectJf">Connect to Jellyfin</button><button class="secondary" id="disconnectJf">Disconnect</button></div>
+<p class="muted">Jellyfin must be reachable from this browser. If FRAME is hosted on another domain, your server may need CORS to allow that website's origin. Use HTTPS for remote access. Your Jellyfin user needs permission to view and play media.</p>
+</section>
+<p class="notice" id="notice" role="status"></p>
+</main>
+<footer>FRAME · Independent media discovery and personal-library interface.<br>
+Catalog data and artwork provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>.<br>
+FRAME does not host, supply, or unlock copyrighted streams. Playback is only from the Jellyfin server you configure.</footer>
+<dialog id="details"><button class="close" id="closeDetails" aria-label="Close">×</button><div id="detailContent"></div></dialog>
+<dialog id="playerDialog"><button class="close" id="closePlayer" aria-label="Close">×</button><h2 id="playerTitle">Now playing</h2><video id="video" class="player" controls playsinline></video><p class="muted" id="playerMsg">Playback is provided by your Jellyfin server.</p></dialog>
+<script>
+(() => {
+'use strict';
+const $=s=>document.querySelector(s), API='https://api.themoviedb.org/3', IMG='https://image.tmdb.org/t/p/w500';
+const state={page:'Home',token:'',items:[],pageNo:1,mode:'trending',genres:[],jf:{url:'',user:'',id:'',token:''},library:[],selected:null};
+const savedKey='frame_watchlist_v2',cfgKey='frame_config_v2';
+let watchlist=[];try{watchlist=JSON.parse(localStorage.getItem(savedKey)||'[]');if(!Array.isArray(watchlist))watchlist=[]}catch{watchlist=[]}
+function note(s){$('#notice').textContent=s}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function loadConfig(){try{const c=JSON.parse(localStorage.getItem(cfgKey)||'{}');$('#tmdbToken').value=c.tmdb||'';$('#jfUrl').value=c.url||'';$('#jfUser').value=c.user||'';$('#jfPass').value='';state.token=c.tmdb||'';state.jf.url=c.url||'';state.jf.user=c.user||''}catch{}}
+function saveConfig(){const c={tmdb:$('#tmdbToken').value.trim(),url:$('#jfUrl').value.trim().replace(/\/+$/,''),user:$('#jfUser').value.trim()};localStorage.setItem(cfgKey,JSON.stringify(c));state.token=c.tmdb;state.jf.url=c.url;state.jf.user=c.user;note('Settings saved in this browser.');}
+async function tmdb(path,params={}){if(!state.token)throw Error('Add your TMDB API Read Access Token in Settings first.');const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==''&&v!=null)u.searchParams.set(k,v)});const r=await fetch(u,{headers:{Authorization:'Bearer '+state.token,Accept:'application/json'}});if(!r.ok)throw Error('TMDB request failed ('+r.status+'). Check your token and internet connection.');return r.json()}
+function titleOf(x){return x.title||x.name||'Untitled'}
+function yearOf(x){return (x.release_date||x.first_air_date||'').slice(0,4)}
+function posterUrl(x){return x.poster_path?IMG+x.poster_path:''}
+function card(x,local=false){const id=local?x.Id:x.id,name=local?(x.Name||'Untitled'):titleOf(x),year=local?(x.ProductionYear||''):yearOf(x),img=local?(x.ImageTags?.Primary?state.jf.url+'/Items/'+encodeURIComponent(id)+'/Images/Primary?maxWidth=500&quality=85&api_key='+encodeURIComponent(state.jf.token):''):posterUrl(x),type=local?(x.Type||'Media'):(x.media_type==='tv'?'TV':'Movie');return `<button class="card" data-item="${esc(id)}" data-local="${local}"><div class="poster" ${img?`style="background-image:url('${esc(img)}')"`:''}><span class="postertext">${img?'':esc(name)}</span></div><h3>${esc(name)}</h3><p>${esc(year)} · ${esc(type)}</p></button>`}
+function showItems(items,local=false){const el=local?$('#libraryResults'):$('#results');el.innerHTML=items.length?items.map(x=>card(x,local)).join(''):`<div class="empty">${local?'No media found in this Jellyfin library.':'No titles found. Try another search or filter.'}</div>`}
+async function loadGenres(){try{const kind=state.page==='TV Shows'?'tv':'movie';const d=await tmdb('/genre/'+kind+'/list',{language:'en-US'});state.genres=d.genres||[];$('#genre').innerHTML='<option value="">All genres</option>'+state.genres.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}catch(e){note(e.message)}}
+async function loadCatalog(reset=true){if(!state.token){$('#results').innerHTML='<div class="empty">Open Settings and add your free TMDB API Read Access Token to load the live catalog.</div>';return}if(reset){state.pageNo=1;state.items=[]}const q=$('#search').value.trim();const kind=state.page==='TV Shows'?'tv':'movie';let path,params={language:'en-US',page:state.pageNo};try{if(q){path='/search/multi';params.query=q;params.include_adult=false}else if(state.page==='Movies'||state.page==='TV Shows'){path='/discover/'+kind;params.sort_by=$('#sort').value;if($('#genre').value)params.with_genres=$('#genre').value}else{path='/trending/all/week';params={language:'en-US',page:state.pageNo}}const d=await tmdb(path,params);let results=(d.results||[]).filter(x=>x.media_type!=='person'&&x.poster_path);if(state.page==='Movies')results=results.filter(x=>!x.media_type||x.media_type==='movie');if(state.page==='TV Shows')results=results.filter(x=>!x.media_type||x.media_type==='tv');state.items=reset?results:state.items.concat(results);showItems(state.items);$('#count').textContent=(d.total_results||state.items.length).toLocaleString()+' results';$('#heading').textContent=q?'Search results':state.page==='Home'?'Trending this week':state.page;$('#more').classList.toggle('hidden',!d.total_pages||state.pageNo>=d.total_pages);note('Catalog refreshed from TMDB.')}catch(e){note(e.message);if(!state.items.length)$('#results').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function openTitle(id){const item=state.items.find(x=>String(x.id)===String(id));if(!item)return;const kind=item.media_type||(item.title?'movie':'tv');try{const d=await tmdb('/'+kind+'/'+id,{language:'en-US',append_to_response:'credits,videos'});state.selected={...d,media_type:kind};const credits=(d.credits?.cast||[]).slice(0,8).map(c=>c.name).join(', ');const trailer=(d.videos?.results||[]).find(v=>v.site==='YouTube'&&v.type==='Trailer');$('#detailContent').innerHTML=`<div class="detailgrid">${posterUrl(d)?`<img src="${esc(posterUrl(d))}" alt="Poster for ${esc(titleOf(d))}">`:'<div class="poster"></div>'}<div><p class="eyebrow">${kind==='movie'?'MOVIE':'TV SERIES'}</p><h2>${esc(titleOf(d))}</h2><p>${esc(yearOf(d))} · ★ ${Number(d.vote_average||0).toFixed(1)} · ${(d.genres||[]).map(g=>esc(g.name)).join(', ')}</p><p>${esc(d.overview||'No description available.')}</p><p><b>Cast:</b> ${esc(credits||'Not available')}</p><p class="muted">Discovery catalog entry — this does not mean the title is available to stream.</p><div class="row"><button class="primary" id="saveTitle">${watchlist.some(w=>w.id===d.id)?'✓ Remove from My List':'+ Add to My List'}</button>${trailer?`<a class="secondary" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${encodeURIComponent(trailer.key)}">Watch trailer</a>`:''}<a class="secondary" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.themoviedb.org/${kind}/${d.id}">TMDB details</a></div></div></div>`;$('#saveTitle').onclick=()=>{const i=watchlist.findIndex(w=>w.id===d.id);if(i>=0)watchlist.splice(i,1);else watchlist.push({id:d.id,media_type:kind});localStorage.setItem(savedKey,JSON.stringify(watchlist));$('#saveTitle').textContent=i>=0?'+ Add to My List':'✓ Remove from My List';if(state.page==='My List')renderPage()};$('#details').showModal()}catch(e){note(e.message)}}
+async function renderWatchlist(){if(!watchlist.length){showItems([]);return}const arr=[];for(const w of watchlist){try{arr.push(await tmdb('/'+w.media_type+'/'+w.id,{language:'en-US'}))}catch{}}state.items=arr;showItems(arr)}
+function renderPage(){const lib=state.page==='My Library';$('#catalogSection').classList.toggle('hidden',lib);$('#librarySection').classList.toggle('hidden',!lib);$('#settingsSection').classList.add('hidden');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));$('#search').classList.toggle('hidden',lib);if(lib){loadLibrary()}else if(state.page==='My List'){renderWatchlist();$('#heading').textContent='My List';$('#eyebrow').textContent='SAVED TITLES';$('#more').classList.add('hidden')}else{ $('#eyebrow').textContent='DISCOVER';loadCatalog(true);if(state.page==='Movies'||state.page==='TV Shows')loadGenres();}}
+function authHeader(){return `MediaBrowser Client="FRAME", Device="Web Browser", DeviceId="frame-web-client", Version="1.0.0"`}
+async function jelly(path,opts={}){if(!state.jf.url||!state.jf.token)throw Error('Connect to Jellyfin in Settings first.');const r=await fetch(state.jf.url+path,{...opts,headers:{'X-Emby-Authorization':authHeader()+`, Token="${state.jf.token}"`,'Content-Type':'application/json',...(opts.headers||{})}});if(!r.ok)throw Error('Jellyfin request failed ('+r.status+'). Check server URL, account permissions and CORS.');return r.status===204?{}:r.json()}
+async function connectJellyfin(){saveConfig();const url=state.jf.url;if(!url)throw Error('Enter your Jellyfin server URL.');const username=$('#jfUser').value.trim(),pw=$('#jfPass').value;if(!username||!pw)throw Error('Enter your Jellyfin username and password.');const r=await fetch(url+'/Users/AuthenticateByName',{method:'POST',headers:{'Content-Type':'application/json','X-Emby-Authorization':authHeader()},body:JSON.stringify({Username:username,Pw:pw})});if(!r.ok)throw Error('Jellyfin login failed ('+r.status+'). Check the URL and credentials.');const d=await r.json();state.jf.token=d.AccessToken;state.jf.id=d.User.Id;note('Connected to Jellyfin as '+d.User.Name+'.');await loadLibrary()}
+async function loadLibrary(){try{if(!state.jf.token){$('#libraryStatus').textContent='Connect your Jellyfin server in Settings to browse and play your own media.';return}const d=await jelly('/Users/'+encodeURIComponent(state.jf.id)+'/Items?Recursive=true&IncludeItemTypes=Movie,Series&SortBy=SortName&SortOrder=Ascending&Fields=Overview,PrimaryImageAspectRatio,ProductionYear,Genres,ImageTags');state.library=d.Items||[];$('#libraryStatus').textContent='Connected · '+state.library.length+' movies and TV series found.';showItems(state.library,true)}catch(e){$('#libraryStatus').textContent=e.message;note(e.message)}}
+async function openLocal(id){const item=state.library.find(x=>String(x.Id)===String(id));if(!item)return;if(item.Type==='Series'){try{const d=await jelly('/Shows/'+encodeURIComponent(id)+'/Seasons?userId='+encodeURIComponent(state.jf.id));const seasons=d.Items||[];$('#detailContent').innerHTML=`<h2>${esc(item.Name)}</h2><p class="muted">Choose a season, then an episode.</p><div id="seasonList">${seasons.map(s=>`<button class="secondary" data-season="${esc(s.Id)}" style="margin:5px">${esc(s.Name)}</button>`).join('')}</div><div id="episodeList"></div>`;document.querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>loadEpisodes(id,b.dataset.season));$('#details').showModal()}catch(e){note(e.message)}return}playItem(item)}
+async function loadEpisodes(seriesId,seasonId){try{const d=await jelly('/Shows/'+encodeURIComponent(seriesId)+'/Episodes?seasonId='+encodeURIComponent(seasonId)+'&userId='+encodeURIComponent(state.jf.id));$('#episodeList').innerHTML=(d.Items||[]).map(ep=>`<div class="episode"><span>${esc(ep.IndexNumber+'. '+ep.Name)}</span><button class="secondary" data-episode="${esc(ep.Id)}">Play</button></div>`).join('');document.querySelectorAll('[data-episode]').forEach(b=>b.onclick=()=>{const ep=(d.Items||[]).find(x=>x.Id===b.dataset.episode);playItem(ep)})}catch(e){note(e.message)}}
+function playItem(item){const src=state.jf.url+'/Videos/'+encodeURIComponent(item.Id)+'/stream?static=true&api_key='+encodeURIComponent(state.jf.token);$('#playerTitle').textContent=item.Name||'Now playing';$('#video').src=src;$('#playerMsg').textContent='If playback does not start, this media format may need Jellyfin transcoding or browser codec support.';$('#details').close();$('#playerDialog').showModal();$('#video').play().catch(()=>{})}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{state.page=b.dataset.page;$('#search').value='';renderPage()});
+$('#home').onclick=()=>{state.page='Home';$('#search').value='';renderPage()};$('#explore').onclick=()=>$('#search').focus();
+$('#search').addEventListener('input',()=>{if(state.page!=='My Library'&&state.page!=='My List')loadCatalog(true)});
+$('#sort').onchange=()=>loadCatalog(true);$('#genre').onchange=()=>loadCatalog(true);$('#more').onclick=()=>{state.pageNo++;loadCatalog(false)};
+$('#results').onclick=e=>{const b=e.target.closest('[data-item]');if(b)openTitle(b.dataset.item)};
+$('#libraryResults').onclick=e=>{const b=e.target.closest('[data-item]');if(b)openLocal(b.dataset.item)};
+$('#settingsBtn').onclick=()=>{$('#settingsSection').classList.toggle('hidden');$('#settingsSection').scrollIntoView({behavior:'smooth'})};$('#hideSettings').onclick=()=>$('#settingsSection').classList.add('hidden');
+$('#saveSettings').onclick=()=>{saveConfig();if(state.token)loadCatalog(true)};
+$('#connectJf').onclick=()=>connectJellyfin().catch(e=>note(e.message));$('#disconnectJf').onclick=()=>{state.jf.token='';state.jf.id='';state.library=[];note('Disconnected from Jellyfin.');$('#libraryStatus').textContent='Disconnected.';$('#libraryResults').innerHTML=''};
+$('#refreshLibrary').onclick=loadLibrary;$('#closeDetails').onclick=()=>$('#details').close();$('#closePlayer').onclick=()=>{$('#video').pause();$('#video').removeAttribute('src');$('#video').load();$('#playerDialog').close()};
+$('#details').addEventListener('click',e=>{if(e.target===$('#details'))$('#details').close()});
+loadConfig();if(state.token)loadCatalog(true);
+setInterval(()=>{if(state.token&&state.page!=='My Library'&&state.page!=='My List')loadCatalog(true)},6*60*60*1000);
+})();
+</script>
 </body>
 </html>
-```
