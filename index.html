@@ -1,0 +1,727 @@
+Yes. Save the following as **`index.html`**, then open it in a browser.
+
+This reproduces the site’s publicly served page, with the broken token-initialization line repaired and Netlify’s analytics script omitted. Add your own **TMDB API Read Access Token** under **Catalog settings** to load titles. The token and watchlist stay in your browser.
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FRAME — Movies & TV</title>
+
+  <style>
+    :root {
+      --bg: #080a10;
+      --panel: #111622;
+      --muted: #b0b9c9;
+      --text: #f4f6fb;
+      --accent: #a78bfa;
+      --line: #222a3a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px Inter, system-ui, Arial, sans-serif;
+    }
+
+    button, input, a { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 16px 4vw;
+      background: #080a10ef;
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .logo {
+      font-weight: 950;
+      letter-spacing: 4px;
+      font-size: 23px;
+    }
+
+    .logo b { color: var(--accent); }
+
+    nav { display: flex; gap: 18px; }
+
+    button {
+      min-height: 44px;
+      background: none;
+      border: 0;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .navbtn.active, .navbtn:hover { color: white; }
+
+    .search {
+      margin-left: auto;
+      width: min(310px, 35vw);
+      min-height: 44px;
+      padding: 10px 15px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      color: white;
+    }
+
+    main { padding: 26px 4vw 60px; }
+
+    .hero {
+      min-height: 320px;
+      border-radius: 22px;
+      padding: 36px;
+      display: flex;
+      align-items: end;
+      background:
+        linear-gradient(90deg, #080a10 0%, #080a10cc 40%, transparent),
+        linear-gradient(0deg, #080a10 0%, transparent 70%),
+        url("https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1600")
+        center / cover;
+    }
+
+    .hero h1 {
+      font-size: clamp(34px, 5vw, 62px);
+      margin: 16px 0 10px;
+    }
+
+    .hero p {
+      color: #c6cbd5;
+      max-width: 540px;
+      line-height: 1.6;
+    }
+
+    .pill {
+      display: inline-block;
+      border: 1px solid #ffffff40;
+      padding: 8px 12px;
+      border-radius: 30px;
+      color: #ddd;
+      font-size: 12px;
+    }
+
+    .sectionhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 32px 0 16px;
+    }
+
+    .sectionhead h2 { margin: 0; font-size: 22px; }
+    .hint { color: var(--muted); font-size: 14px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 18px;
+    }
+
+    .movie {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      text-align: left;
+      color: var(--text);
+    }
+
+    .poster {
+      display: block;
+      aspect-ratio: 2 / 3;
+      background: #171d2a;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .poster img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .25s;
+    }
+
+    .movie:hover img { transform: scale(1.05); }
+
+    .rating {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: #080a10e6;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .movie-title {
+      display: block;
+      font-weight: 700;
+      font-size: 14px;
+      margin: 9px 0 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .movie small { color: var(--muted); font-size: 14px; }
+
+    .empty {
+      grid-column: 1 / -1;
+      padding: 32px;
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 22px 4vw;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    dialog {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      max-width: 760px;
+      width: calc(100% - 40px);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 22px;
+    }
+
+    dialog::backdrop { background: #000c; }
+
+    .dialogtop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .detail {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 22px;
+      margin-top: 15px;
+    }
+
+    .detail > img { width: 100%; border-radius: 12px; }
+    .detail p { color: #c0c7d4; line-height: 1.6; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .action, .secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      border-radius: 30px;
+      padding: 10px 16px;
+      text-decoration: none;
+    }
+
+    .action {
+      background: var(--accent);
+      color: #100b1d;
+      font-weight: 750;
+    }
+
+    .secondary {
+      border: 1px solid #ffffff50;
+      color: white;
+    }
+
+    #settings {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 18px;
+      border-radius: 14px;
+      margin: 22px 0;
+    }
+
+    #settings input {
+      width: min(500px, 100%);
+      min-height: 44px;
+      background: #080a10;
+      color: white;
+      border: 1px solid var(--line);
+      padding: 11px;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 650px) {
+      header { flex-wrap: wrap; gap: 12px; }
+      nav { order: 3; width: 100%; justify-content: space-between; gap: 4px; }
+      .search { width: 48vw; }
+      .hero { min-height: 270px; padding: 22px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .detail { grid-template-columns: minmax(0, 1fr); }
+      .detail > img { max-width: 180px; }
+      .sectionhead { flex-wrap: wrap; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .poster img { transition: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="logo">FRA<b>ME</b></div>
+
+    <nav aria-label="Main navigation">
+      <button class="navbtn active" data-page="home" aria-current="page">Home</button>
+      <button class="navbtn" data-page="movies">Movies</button>
+      <button class="navbtn" data-page="tv">TV Shows</button>
+      <button class="navbtn" data-page="watchlist">My List</button>
+    </nav>
+
+    <input
+      id="search"
+      class="search"
+      type="search"
+      aria-label="Search movies and shows; press Enter"
+      placeholder="Search movies & shows…"
+    >
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <span class="pill">YOUR ENTERTAINMENT HUB</span>
+        <h1>Find your next<br>favorite story.</h1>
+        <p>
+          Explore movies and television, discover what's trending,
+          and keep your watchlist in one place.
+        </p>
+        <button class="action" id="explore">Explore titles</button>
+      </div>
+    </section>
+
+    <section id="settings" aria-label="Catalog settings" hidden>
+      <b>Connect the catalog</b>
+      <p class="hint">
+        Add a TMDB API Read Access Token to load live movie and TV metadata.
+        The token is stored only in this browser.
+      </p>
+      <input
+        id="token"
+        type="password"
+        aria-label="TMDB API Read Access Token"
+        placeholder="TMDB API Read Access Token"
+        autocomplete="off"
+      >
+      <button class="action" id="saveToken">Save token</button>
+      <p class="hint">
+        Get a token from your TMDB account's API settings.
+        This catalog provides metadata and trailers, not movie streaming
+        rights or video files. Do not use a token on a shared device.
+      </p>
+    </section>
+
+    <div class="sectionhead">
+      <h2 id="heading">Trending Today</h2>
+      <span class="hint" id="status" role="status">
+        Connect a catalog to load titles
+      </span>
+    </div>
+
+    <div id="results" class="grid">
+      <div class="empty">
+        FRAME is ready. Add your TMDB read token in settings
+        to load current trending movies and shows.
+      </div>
+    </div>
+
+    <div class="sectionhead">
+      <h2>Catalog settings</h2>
+      <button
+        class="navbtn"
+        id="toggleSettings"
+        aria-expanded="false"
+        aria-controls="settings"
+      >Configure ↗</button>
+    </div>
+  </main>
+
+  <footer>
+    FRAME is an independent discovery interface.
+    It is not affiliated with Nexa or TMDB.
+    Movie and TV metadata is provided by TMDB when configured.
+    Availability, playback, and licensing depend on authorized providers
+    in your region.
+  </footer>
+
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <div class="dialogtop">
+      <b id="dialogTitle">Title details</b>
+      <button id="close" aria-label="Close title details">✕</button>
+    </div>
+    <div id="detail"></div>
+  </dialog>
+
+  <script>
+    const API = "https://api.themoviedb.org/3";
+    const IMG = "https://image.tmdb.org/t/p/w500";
+    const $ = selector => document.querySelector(selector);
+
+    function readStored(key, fallback) {
+      try {
+        return localStorage.getItem(key) ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    let token = readStored("frame_tmdb_token", "");
+    let page = "home";
+    let watch = [];
+    let requestVersion = 0;
+
+    try {
+      const stored = JSON.parse(readStored("frame_watchlist", "[]"));
+      watch = Array.isArray(stored) ? stored : [];
+    } catch {
+      watch = [];
+    }
+
+    $("#token").value = token;
+
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[character]);
+    }
+
+    function endpoint() {
+      return page === "tv" ? "tv" : "movie";
+    }
+
+    function persist(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch {
+        $("#status").textContent =
+          "Browser storage is unavailable. Changes last for this session only.";
+        return false;
+      }
+    }
+
+    async function api(path) {
+      if (!token) {
+        throw new Error("Add your TMDB token in Catalog settings.");
+      }
+
+      const response = await fetch(API + path, {
+        headers: {
+          Authorization: "Bearer " + token,
+          accept: "application/json"
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          "Catalog request failed (" + response.status + "). Check your token."
+        );
+      }
+
+      return response.json();
+    }
+
+    function card(item, type) {
+      const title = item.title || item.name || "Untitled";
+      const year = (item.release_date || item.first_air_date || "").slice(0, 4);
+      const poster = item.poster_path ? IMG + item.poster_path : "";
+
+      return `
+        <button
+          class="movie"
+          data-id="${Number(item.id)}"
+          data-type="${type}"
+          aria-label="View details for ${esc(title)}"
+        >
+          <span class="poster">
+            ${poster ? `<img src="${esc(poster)}" alt="">` : ""}
+            <span class="rating">
+              ★ ${Number(item.vote_average || 0).toFixed(1)}
+            </span>
+          </span>
+          <span class="movie-title">${esc(title)}</span>
+          <small>
+            ${esc(year || "Release date TBA")} ·
+            ${type === "movie" ? "Movie" : "TV"}
+          </small>
+        </button>
+      `;
+    }
+
+    function imageFallbacks(container) {
+      container.querySelectorAll("img").forEach(image => {
+        image.addEventListener("error", () => {
+          const fallback = document.createElement("span");
+          fallback.setAttribute("role", "img");
+          fallback.setAttribute("aria-label", "Poster unavailable");
+          fallback.style.cssText =
+            "display:grid;place-items:center;min-height:180px;height:100%;" +
+            "background:#171d2a;color:#b0b9c9;padding:16px;text-align:center";
+          fallback.textContent = "Poster unavailable";
+          image.replaceWith(fallback);
+        }, { once: true });
+      });
+    }
+
+    function renderTitles(items, emptyMessage) {
+      $("#results").innerHTML = items.length
+        ? items.map(item => card(item, item.media_type || endpoint())).join("")
+        : `<div class="empty">${esc(emptyMessage)}</div>`;
+
+      imageFallbacks($("#results"));
+    }
+
+    async function load() {
+      const version = ++requestVersion;
+
+      $("#heading").textContent = {
+        home: "Trending Today",
+        movies: "Popular Movies",
+        tv: "Popular TV Shows",
+        watchlist: "My List"
+      }[page];
+
+      if (page === "watchlist") {
+        $("#status").textContent = watch.length + " saved";
+        renderTitles(
+          watch,
+          "Your list is empty. Open a title and choose “Add to My List”."
+        );
+        return;
+      }
+
+      $("#status").textContent = "Updating catalog…";
+
+      try {
+        const path = page === "home"
+          ? "/trending/all/day?page=1"
+          : "/" + endpoint() + "/popular?page=1";
+
+        const data = await api(path);
+        if (version !== requestVersion) return;
+
+        const items = (data.results || []).filter(
+          item => !item.media_type || ["movie", "tv"].includes(item.media_type)
+        );
+
+        renderTitles(items, "No titles found.");
+        $("#status").textContent =
+          "Updated " + new Date().toLocaleTimeString();
+      } catch (error) {
+        if (version !== requestVersion) return;
+        $("#status").textContent = "Catalog not connected";
+        renderTitles([], error.message + " Open Catalog settings to connect.");
+      }
+    }
+
+    async function search(query) {
+      if (!query.trim()) return load();
+
+      const version = ++requestVersion;
+      $("#heading").textContent = "Search results";
+      $("#status").textContent = "Searching…";
+
+      try {
+        const data = await api(
+          "/search/multi?query=" +
+          encodeURIComponent(query.trim()) +
+          "&include_adult=false"
+        );
+
+        if (version !== requestVersion) return;
+
+        const items = (data.results || []).filter(
+          item => ["movie", "tv"].includes(item.media_type)
+        );
+
+        renderTitles(items, "No matching titles.");
+        $("#status").textContent = items.length + " results";
+      } catch (error) {
+        if (version !== requestVersion) return;
+        $("#status").textContent = error.message;
+        renderTitles([], error.message);
+      }
+    }
+
+    async function details(id, type) {
+      const dialog = $("#dialog");
+      const previousFocus = document.activeElement;
+      $("#detail").textContent = "Loading title details…";
+      dialog.showModal();
+      $("#close").focus();
+
+      dialog.addEventListener("close", () => {
+        previousFocus?.focus();
+      }, { once: true });
+
+      try {
+        const data = await api(
+          "/" + type + "/" + id + "?append_to_response=videos"
+        );
+
+        if (!dialog.open) return;
+
+        const title = data.title || data.name || "Untitled";
+        const poster = data.poster_path ? IMG + data.poster_path : "";
+        const saved = watch.some(
+          item => item.id === data.id && item.media_type === type
+        );
+        const trailer = (data.videos?.results || []).find(
+          video => video.site === "YouTube" && video.type === "Trailer"
+        );
+
+        $("#detail").innerHTML = `
+          <div class="detail">
+            ${poster
+              ? `<img src="${esc(poster)}" alt="${esc(title)} poster">`
+              : "<div>Poster unavailable</div>"}
+            <div>
+              <h2>${esc(title)}</h2>
+              <p>
+                ${esc((data.release_date || data.first_air_date || "").slice(0, 4))}
+                · ★ ${Number(data.vote_average || 0).toFixed(1)}
+                · ${esc((data.genres || []).map(genre => genre.name).join(", "))}
+              </p>
+              <p>${esc(data.overview || "No description available.")}</p>
+              <div class="actions">
+                <button class="secondary" id="saveWatch">
+                  ${saved ? "Remove from" : "Add to"} My List
+                </button>
+                ${trailer ? `
+                  <a
+                    class="action"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href="https://www.youtube.com/watch?v=${encodeURIComponent(trailer.key)}"
+                  >Watch trailer</a>
+                ` : ""}
+              </div>
+              <p class="hint">
+                Playback availability depends on licensed services.
+                This site does not host movie files.
+              </p>
+            </div>
+          </div>
+        `;
+
+        imageFallbacks($("#detail"));
+
+        $("#saveWatch").onclick = () => {
+          if (saved) {
+            watch = watch.filter(
+              item => !(item.id === data.id && item.media_type === type)
+            );
+          } else {
+            watch.unshift({ ...data, media_type: type });
+          }
+
+          const stored = persist("frame_watchlist", JSON.stringify(watch));
+          dialog.close();
+
+          if (page === "watchlist") load();
+          if (!stored) {
+            $("#status").textContent =
+              "List updated for this session only; browser storage is unavailable.";
+          }
+        };
+      } catch (error) {
+        if (dialog.open) $("#detail").textContent = error.message;
+      }
+    }
+
+    $("#results").addEventListener("click", event => {
+      const card = event.target.closest(".movie");
+      if (card) details(card.dataset.id, card.dataset.type);
+    });
+
+    document.querySelectorAll("[data-page]").forEach(button => {
+      button.onclick = () => {
+        document.querySelectorAll("[data-page]").forEach(item => {
+          item.classList.remove("active");
+          item.removeAttribute("aria-current");
+        });
+
+        button.classList.add("active");
+        button.setAttribute("aria-current", "page");
+        page = button.dataset.page;
+        $("#search").value = "";
+        load();
+      };
+    });
+
+    $("#toggleSettings").onclick = () => {
+      const settings = $("#settings");
+      settings.hidden = !settings.hidden;
+      $("#toggleSettings").setAttribute(
+        "aria-expanded", String(!settings.hidden)
+      );
+      if (!settings.hidden) $("#token").focus();
+    };
+
+    $("#saveToken").onclick = () => {
+      token = $("#token").value.trim();
+      const stored = persist("frame_tmdb_token", token);
+      load().then(() => {
+        if (!stored) {
+          $("#status").textContent += " · Token kept for this session only.";
+        }
+      });
+    };
+
+    $("#explore").onclick = () => $("#search").focus();
+
+    $("#search").addEventListener("keydown", event => {
+      if (event.key === "Enter") search(event.target.value);
+    });
+
+    $("#close").onclick = () => $("#dialog").close();
+
+    $("#dialog").addEventListener("click", event => {
+      const bounds = $("#dialog").getBoundingClientRect();
+      if (
+        event.target === $("#dialog") &&
+        (event.clientX < bounds.left || event.clientX > bounds.right ||
+         event.clientY < bounds.top || event.clientY > bounds.bottom)
+      ) {
+        $("#dialog").close();
+      }
+    });
+
+    if (token) load();
+  </script>
+</body>
+</html>
+```
