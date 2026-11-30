@@ -95,13 +95,6 @@ main { width: min(1250px, calc(100% - 40px)); margin: auto; }
 .empty { grid-column: 1 / -1; padding: 40px; text-align: center; color: #aeb4c9; }
 #more { display: block; margin: 0 auto 60px; }
 
-dialog {
-  background: #111525; color: white; border: 1px solid rgba(255,255,255,.1);
-  border-radius: 16px; padding: 24px; width: min(460px, 90vw);
-}
-dialog::backdrop { background: rgba(0,0,0,.6); }
-dialog h2 { margin-top: 0; }
-
 #status {
   position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); opacity: 0;
   background: rgba(10,12,22,.95); border: 1px solid rgba(255,255,255,.1); padding: 12px 18px;
@@ -117,7 +110,6 @@ dialog h2 { margin-top: 0; }
   <div class="logo"><div class="logo-icon">🎬</div>Frame</div>
   <div class="header-buttons">
     <a class="header-button" href="/proxy/demo/" target="_blank" rel="noopener">Play Demo</a>
-    <button class="header-button" id="openSettings" type="button">Settings</button>
   </div>
 </header>
 
@@ -158,16 +150,6 @@ dialog h2 { margin-top: 0; }
   </section>
 </main>
 
-<dialog id="settings">
-  <h2>Settings</h2>
-  <p class="muted">Paste your free TMDB API Read Access Token. It is stored only in this browser.</p>
-  <input id="tokenInput" class="search" type="password" placeholder="TMDB Read Access Token" autocomplete="off">
-  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
-    <button class="header-button" id="closeSettings" type="button">Cancel</button>
-    <button class="header-button" id="saveSettings" type="button">Save</button>
-  </div>
-</dialog>
-
 <div id="status"></div>
 
 <script>
@@ -175,10 +157,7 @@ const $ = s => document.querySelector(s);
 const IMG = 'https://image.tmdb.org/t/p/w342';
 const FAV = 'frame_my_list', LIB = 'frame_my_library', KNOWN = 'frame_known_movies_v1';
 
-const state = {
-  token: localStorage.getItem('frame_tmdb_token') || '',
-  page: 'Home', pageNo: 1, items: [], shown: [], genreCache: {}
-};
+const state = { page: 'Home', pageNo: 1, items: [], shown: [], genreCache: {} };
 
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } },
@@ -198,12 +177,13 @@ function note(msg) {
 }
 
 async function tmdb(path, params = {}) {
-  if (!state.token) throw new Error('Add your TMDB token in Settings.');
-  const url = 'https://api.themoviedb.org/3' + path + '?' + new URLSearchParams(params);
-  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + state.token, accept: 'application/json' } });
-  if (r.status === 401) throw new Error('TMDB token rejected. Check Settings.');
-  if (r.status === 429) throw new Error('TMDB rate limit reached. Try again shortly.');
-  if (!r.ok) throw new Error('TMDB error ' + r.status);
+  const url = '/api/tmdb/' + path.replace(/^\//, '') + '?' + new URLSearchParams(params);
+  const r = await fetch(url);
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 429) throw new Error('TMDB rate limit reached. Try again shortly.');
+    throw new Error(j.status_message || 'TMDB error ' + r.status);
+  }
   return r.json();
 }
 
@@ -223,7 +203,6 @@ function toItem(x, kind = 'movie') {
 const keyOf = it => `${it.media_type}:${it.id}`;
 
 async function loadGenres(kind) {
-  if (!state.token) return;
   if (!state.genreCache[kind]) {
     const d = await tmdb(`/genre/${kind}/list`, { language: 'en-US' });
     state.genreCache[kind] = d.genres || [];
@@ -284,10 +263,6 @@ function renderLocal() {
 async function loadCatalog(reset = true) {
   if (reset) { state.pageNo = 1; state.items = []; }
   if (state.page === 'My List' || state.page === 'My Library') return renderLocal();
-  if (!state.token) {
-    $('#results').innerHTML = '<div class="empty">Open Settings and add your free TMDB API Read Access Token to load the live catalog.</div>';
-    return;
-  }
   const q = $('#search').value.trim(), kind = kindOf();
   try {
     const { path, params } = buildRequest(q, kind);
@@ -318,7 +293,6 @@ function toggleList(which, it) {
 
 let known = new Set(store.get(KNOWN));
 async function checkNewReleases() {
-  if (!state.token) return;
   try {
     const today = new Date().toISOString().slice(0, 10);
     const d = await tmdb('/discover/movie', {
@@ -378,20 +352,9 @@ function renderPage() {
     }
   });
 
-  $('#openSettings').onclick = () => { $('#tokenInput').value = state.token; $('#settings').showModal(); };
-  $('#closeSettings').onclick = () => $('#settings').close();
-  $('#saveSettings').onclick = async () => {
-    state.token = $('#tokenInput').value.trim();
-    localStorage.setItem('frame_tmdb_token', state.token);
-    state.genreCache = {};
-    $('#settings').close();
-    await loadGenres(kindOf()).catch(() => {});
-    loadCatalog(true);
-    checkNewReleases();
-  };
-
+  loadGenres(kindOf()).catch(() => {});
   loadCatalog(true);
-  if (state.token) checkNewReleases();
+  checkNewReleases();
   setInterval(checkNewReleases, 15 * 60 * 1000);
 })();
 </script>
