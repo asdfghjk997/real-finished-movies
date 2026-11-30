@@ -115,6 +115,7 @@ main { width: min(1250px, calc(100% - 40px)); margin: auto; }
 
 <nav aria-label="Main navigation">
   <button class="nav-btn active" data-page="Home">Home</button>
+  <button class="nav-btn" data-page="Popular">Popular Movies</button>
   <button class="nav-btn" data-page="New Releases">New Releases</button>
   <button class="nav-btn" data-page="Upcoming">Upcoming</button>
   <button class="nav-btn" data-page="Movies">Movies</button>
@@ -152,6 +153,7 @@ main { width: min(1250px, calc(100% - 40px)); margin: auto; }
 
 <div id="status"></div>
 
+<script src="/movies.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const IMG = 'https://image.tmdb.org/t/p/w342';
@@ -179,12 +181,15 @@ function note(msg) {
 async function tmdb(path, params = {}) {
   const url = '/api/tmdb/' + path.replace(/^\//, '') + '?' + new URLSearchParams(params);
   const r = await fetch(url);
+  const text = await r.text();
+  let j = {};
+  try { j = JSON.parse(text); } catch {}
   if (!r.ok) {
-    const j = await r.json().catch(() => ({}));
     if (r.status === 429) throw new Error('TMDB rate limit reached. Try again shortly.');
-    throw new Error(j.status_message || 'TMDB error ' + r.status);
+    if (!j.status_message) throw new Error(`Server returned ${r.status} for ${url.split('?')[0]}. Is server.js running the latest version?`);
+    throw new Error(j.status_message);
   }
-  return r.json();
+  return j;
 }
 
 function kindOf() { return state.page === 'TV Shows' ? 'tv' : 'movie'; }
@@ -261,6 +266,7 @@ function renderLocal() {
 }
 
 async function loadCatalog(reset = true) {
+  if (state.page === 'Popular') return renderPopular();
   if (reset) { state.pageNo = 1; state.items = []; }
   if (state.page === 'My List' || state.page === 'My Library') return renderLocal();
   const q = $('#search').value.trim(), kind = kindOf();
