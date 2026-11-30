@@ -1,0 +1,2 @@
+npm install express http-proxy-middleware
+TMDB_TOKEN=your_read_access_token node server.js
